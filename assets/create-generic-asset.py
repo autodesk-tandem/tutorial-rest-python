@@ -24,9 +24,8 @@ from common.constants import (
 APS_CLIENT_ID = 'YOUR_CLIENT_ID'
 APS_CLIENT_SECRET = 'YOUR_CLIENT_SECRET'
 FACILITY_URN = 'YOUR_FACILITY_URN'
-CLASSIFICATION = 'Lighting Equipment'
-ASSEMBLY_CODE = 'D5040.50' # Lighting Fixtures
-CATEGORY = 1120 # Lighting Fixtures
+TANDEM_CATEGORY = 'M.Eq' # Mechanical Equipment
+CATEGORY = 1140 # Mechanical Equipment
 
 
 def main():
@@ -41,20 +40,21 @@ def main():
             raise Exception('Default model not found')
         # STEP 3 - get facility template
         template = client.get_facility_template(FACILITY_URN)
-        # STEP 4 - get suitable parameters for classification
-        classification = next((c for c in template.get('classification').get('rows') if c[1] == CLASSIFICATION), None)
+        # STEP 4 - find classification
+        classification = next((c for c in template.get('classification').get('rows') if c[0] == TANDEM_CATEGORY), None)
         if classification is None:
             raise Exception('Classification not found')
         pset = next((p for p in template.get('psets') if p.get('name') == template.get('name')), None)
         if pset is None:
             raise Exception('Property set not found')
+        # STEP 5 - find suitable parameters for the classification
         class_parameters = [
             item
             for item in pset.get('parameters', [])
-            if any(match_classification(classification[0], c) for c in item.get('applicationFilters').get('userClass'))
+            if any(match_classification(classification[0], c) for c in item.get('applicationFilters').get('tandemCategory'))
         ]
         schema = client.get_model_schema(default_model.get('modelId'))
-        # STEP 5 - collect inputs for new asset
+        # STEP 6 - collect inputs for new asset
         inputs = {
             'muts': [
                 [
@@ -80,22 +80,15 @@ def main():
                     COLUMN_FAMILIES_STANDARD,
                     COLUMN_NAMES_CATEGORY_ID,
                     CATEGORY
-                ],
-                [
-                    MUTATE_ACTIONS_INSERT,
-                    COLUMN_FAMILIES_STANDARD,
-                    COLUMN_NAMES_UNIFORMAT_CLASS,
-                    ASSEMBLY_CODE
                 ]
             ],
             'desc': 'Create asset'
         }
-        # STEP 6 - add asset properties based on ma below (property name -> value)
+        # STEP 7 - add asset properties based on ma below (property name -> value)
         asset_properties = {
-            'Asset Tag': '12345',
-            'Model Number': 'ABC',
-            'IP Address': '10.0.0.0',
-            'Serial Number': '12345'
+            'Flow Rate': 2500,
+            'Function': ['Ventilation'], # tags
+            'Pressure': 140
         }
         for item, value in asset_properties.items():
             class_parameter = next((p for p in class_parameters if p.get('name') == item), None)
@@ -110,7 +103,7 @@ def main():
                 param.get('col'),
                 value
             ])
-        # STEP 7 - create new asset. Note that generic asset should be added to default model only.
+        # STEP 8 - create new asset. Note that generic asset should be added to default model only.
         result = client.create_element(default_model.get('modelId'), inputs)
 
         print(f'New asset created: {result.get('key')}')
