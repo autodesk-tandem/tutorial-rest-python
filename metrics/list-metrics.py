@@ -29,7 +29,7 @@ def main():
             raise Exception("Default model doesn't exist")
         # STEP 3 - get metrics from stream configurations
         stream_configs = client.get_stream_configs(default_model.get("modelId"))
-        metrics = [c for c in stream_configs if c.get("streamSettings", {}).get("metricGroup", None)]
+        metrics = [c for c in stream_configs if c.get("streamSettings", {}).get("calculationSettings", None)]
         # STEP 4 - map elements to metrics. Each metric has link to source element so we can track which metrics belong to which elements
         # The source element is stored in the "elem" field of the source identifiers
         source_metric_map = defaultdict(set)
