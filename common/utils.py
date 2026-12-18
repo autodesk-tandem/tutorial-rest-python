@@ -3,10 +3,16 @@ from typing import Any
 
 from .constants import (
     ELEMENT_FLAGS_ALL_LOGICAL_MASK,
+    ELEMENT_FLAGS_LOCATION,
+    ELEMENT_FLAGS_STREAM_V3,
     ELEMENT_ID_SIZE,
-    SYSTEM_CLASS_NAMES
+    QC_KEY,
+    QC_TANDEM_CATEGORY,
+    SYSTEM_CLASS_NAMES,
+    TC_LEVELS,
+    TC_ROOMS
 )
-from .encoding import __make_web_safe
+from .encoding import get_element_flags, __make_web_safe
 
 def get_default_model(facility_id: str, facility: Any) -> Any | None:
     """
@@ -40,6 +46,35 @@ def is_logical_element(element_flags: int) -> bool:
     """
 
     return bool(element_flags & ELEMENT_FLAGS_ALL_LOGICAL_MASK)
+
+def is_level(element: dict) -> bool:
+    """
+    Returns true if the element is a level.
+    """
+
+    key = element.get(QC_KEY, None)
+    flags = get_element_flags(key)
+    category = element.get(QC_TANDEM_CATEGORY, None)
+    return bool(flags == ELEMENT_FLAGS_LOCATION and category == TC_LEVELS)
+
+def is_room(element: dict) -> bool:
+    """
+    Returns true if the element is a room.
+    """
+
+    key = element.get(QC_KEY, None)
+    flags = get_element_flags(key)
+    category = element.get(QC_TANDEM_CATEGORY, None)
+    return bool(flags == ELEMENT_FLAGS_LOCATION and category == TC_ROOMS)
+
+def is_stream(element: dict) -> bool:
+    """
+    Returns true if the element is a stream.
+    """
+
+    key = element.get(QC_KEY, None)
+    flags = get_element_flags(key)
+    return bool(flags == ELEMENT_FLAGS_STREAM_V3)
 
 def match_classification(a: str, b: str) -> bool:
     """

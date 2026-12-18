@@ -6,6 +6,7 @@ from typing import Any, List, Tuple
 
 from .constants import (
     ELEMENT_FLAGS_SIZE,
+    ELEMENT_FLAGS_UNKNOWN,
     ELEMENT_ID_SIZE,
     ELEMENT_ID_WITH_FLAGS_SIZE,
     KEY_FLAGS_LOGICAL,
@@ -236,6 +237,19 @@ def to_xref_key_array(items: List[Tuple[str, str]]) -> str:
         xref[MODEL_ID_SIZE:] = element_buff
         result.extend(xref)
     return __make_web_safe(base64.b64encode(result).decode('utf-8'))
+
+def get_element_flags(key: str) -> int:
+    """
+    Returns element flags for the given key.
+    """
+
+    if not key:
+        return ELEMENT_FLAGS_UNKNOWN
+    buffer = base64.b64decode(__b64_prepare(key))
+    if len(buffer) < ELEMENT_ID_WITH_FLAGS_SIZE:
+        return ELEMENT_FLAGS_UNKNOWN
+    flags = struct.unpack(">I", buffer[:4])[0]
+    return flags
 
 def __b64_prepare(text: str) -> str:
     result = text.replace('-', '+')
